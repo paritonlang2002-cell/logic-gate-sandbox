@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logic Gate Sandbox</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 18px 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080808;
+            color: #ffffff;
+        }
+
+        .simulation-container {
+            width: 100%;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .simulation-card {
+            width: min(100%, 950px);
+            padding: 30px 22px;
+            text-align: center;
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+        }
+
+        h1 {
+            margin-bottom: 12px;
+            font-size: 28px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .description {
+            margin-bottom: 22px;
+            font-size: 14px;
+            color: #aaaaaa;
+            line-height: 1.6;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        button {
+            min-height: 40px;
+            padding: 10px 17px;
+            border: 1px solid #444444;
+            border-radius: 9px;
+            background: #252525;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+        }
+
+        button:hover {
+            background: #353535;
+            border-color: #00d9ff;
+            box-shadow: 0 0 14px rgba(0, 217, 255, 0.12);
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        button:focus-visible {
+            outline: 2px solid #00d9ff;
+            outline-offset: 3px;
+        }
+
+        .primary-button {
+            background: #123b48;
+            border-color: #167b96;
+        }
+
+        .primary-button:hover {
+            background: #185365;
+        }
+
+        .board-container {
+            width: 100%;
+            overflow-x: auto;
+            background: #080808;
+            border: 1px solid #303030;
+            border-radius: 12px;
+            scrollbar-color: #444444 #111111;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            min-width: 650px;
+            height: auto;
+            cursor: crosshair;
+            touch-action: pan-y;
+        }
+
+        .status {
+            margin-top: 18px;
+            padding: 14px;
+            background: #202020;
+            border: 1px solid #303030;
+            border-radius: 9px;
+            font-size: 13px;
+            color: #cccccc;
+            line-height: 1.6;
+            transition: border-color 180ms ease, background-color 180ms ease;
+        }
+
+        .status span {
+            color: #00d9ff;
+            font-weight: bold;
+        }
+
+        .status-details {
+            margin-top: 5px;
+            color: #aaaaaa;
+        }
+
+        .instructions {
+            margin-top: 17px;
+            padding: 15px;
+            text-align: left;
+            background: #202020;
+            border: 1px solid #333333;
+            border-radius: 10px;
+        }
+
+        .instructions h2,
+        .truth-table-container h2 {
+            margin-bottom: 10px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .instructions p {
+            margin-top: 6px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #aaaaaa;
+        }
+
+        .truth-table-container {
+            margin-top: 22px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            border: 1px solid #383838;
+        }
+
+        th {
+            background: #252525;
+            color: #00d9ff;
+            font-weight: 500;
+        }
+
+        td {
+            background: #191919;
+            color: #cccccc;
+        }
+
+        @media (max-width: 500px) {
+            .simulation-card {
+                padding: 25px 12px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .description {
+                font-size: 12px;
+            }
+
+            button {
+                padding: 10px 12px;
+                font-size: 12px;
+            }
+
+            th,
+            td {
+                padding: 9px 7px;
+                font-size: 11px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <main class="simulation-container">
+        <section class="simulation-card">
+            <h1>Logic Gate Sandbox</h1>
+            <p class="description">
+                Connect switches, logic gates and output bulbs to explore digital circuits and build a half adder.
+            </p>
+
+            <div class="toolbar">
+                <button id="halfAdderButton" class="primary-button" type="button">Build Half Adder</button>
+                <button id="clearButton" type="button">Clear Wires</button>
+                <button id="resetButton" type="button">Reset Circuit</button>
+            </div>
+
+            <div class="board-container">
+                <canvas id="circuitCanvas" width="900" height="850" aria-label="Interactive logic circuit board"></canvas>
+            </div>
+
+            <div class="status" id="status" aria-live="polite">
+                <div id="status-values"><span>SUM:</span> — &nbsp; | &nbsp; <span>CARRY:</span> — &nbsp; | &nbsp; <span>Connections:</span> 0</div>
+                <div class="status-details" id="status-details">Select an output pin, then an input pin to connect components.</div>
+            </div>
+
+            <div class="instructions">
+                <h2>How to use</h2>
+                <p>1. Click a switch body to turn it ON or OFF.</p>
+                <p>2. Click a blue output pin, then a grey input pin to connect components.</p>
+                <p>3. Connect gates together to create more complex circuits.</p>
+                <p>4. Connect a gate output to a bulb to observe the result.</p>
+                <p>5. Select Build Half Adder to create a working half-adder circuit.</p>
+                <p>6. Select Clear Wires to disconnect everything without changing the switches.</p>
+            </div>
+
+            <div class="truth-table-container">
+                <h2>Half Adder Truth Table</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Input A</th>
+                            <th>Input B</th>
+                            <th>Sum (XOR)</th>
+                            <th>Carry (AND)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+                        <tr><td>0</td><td>1</td><td>1</td><td>0</td></tr>
+                        <tr><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+                        <tr><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const canvas = document.getElementById("circuitCanvas");
+        const ctx = canvas.getContext("2d");
+        const statusValuesElement = document.getElementById("status-values");
+        const statusDetailsElement = document.getElementById("status-details");
+
+        const switches = [
+            { id: "A", type: "SWITCH", x: 65, y: 200, value: false },
+            { id: "B", type: "SWITCH", x: 65, y: 430, value: false }
+        ];
+
+        const gates = [
+            { id: "AND", type: "AND", x: 340, y: 80, inputs: [null, null] },
+            { id: "OR", type: "OR", x: 340, y: 270, inputs: [null, null] },
+            { id: "NOT", type: "NOT", x: 340, y: 460, inputs: [null] },
+            { id: "XOR", type: "XOR", x: 340, y: 650, inputs: [null, null] }
+        ];
+
+        const bulbs = [
+            { id: "SUM", type: "BULB", x: 735, y: 270, source: null },
+            { id: "CARRY", type: "BULB", x: 735, y: 550, source: null }
+        ];
+
+        let connections = [];
+        let selectedOutput = null;
+        let hoveredPin = null;
+        let statusMessage = "Select an output pin, then an input pin to connect components.";
+
+        function getComponent(id) {
+            return switches.find(item => item.id === id) || gates.find(item => item.id === id) || null;
+        }
+
+        function getOutputPin(component) {
+            if (component.type === "SWITCH") {
+                return { x: component.x + 125, y: component.y + 30 };
+            }
+
+            return { x: component.x + 190, y: component.y + 55 };
+        }
+
+        function getInputPin(component, index) {
+            if (component.type === "BULB") {
+                return { x: component.x, y: component.y + 35 };
+            }
+
+            return { x: component.x, y: component.y + 38 + index * 35 };
+        }
+
+        function getComponentValue(id, visited = new Set()) {
+            if (visited.has(id)) {
+                return null;
+            }
+
+            visited.add(id);
+
+            const switchItem = switches.find(item => item.id === id);
+
+            if (switchItem) {
+                return switchItem.value;
+            }
+
+            const gate = gates.find(item => item.id === id);
+
+            if (!gate) {
+                return null;
+            }
+
+            const values = gate.inputs.map(source => {
+                if (source === null) {
+                    return null;
+                }
+
+                return getComponentValue(source, new Set(visited));
+            });
+
+            if (gate.type === "AND") {
+                if (values.includes(false)) return false;
+                if (values.every(value => value === true)) return true;
+                return null;
+            }
+
+            if (gate.type === "OR") {
+                if (values.includes(true)) return true;
+                if (values.every(value => value === false)) return false;
+                return null;
+            }
+
+            if (gate.type === "NOT") {
+                return values[0] === null ? null : !values[0];
+            }
+
+            if (gate.type === "XOR") {
+                if (values.some(value => value === null)) return null;
+                return values[0] !== values[1];
+            }
+
+            return null;
+        }
+
+        function getBulbValue(bulb) {
+            return bulb.source === null ? null : getComponentValue(bulb.source);
+        }
+
+        function drawBackground() {
+            ctx.fillStyle = "#080808";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = "#171717";
+            ctx.lineWidth = 1;
+
+            for (let x = 20; x < canvas.width; x += 25) {
+                for (let y = 20; y < canvas.height; y += 25) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, 1, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+            }
+
+            ctx.fillStyle = "#777777";
+            ctx.font = "bold 15px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText("INPUTS", 125, 115);
+            ctx.fillText("LOGIC GATES", 435, 45);
+            ctx.fillText("OUTPUTS", 810, 115);
+        }
+
+        function drawSwitch(item) {
+            const active = item.value;
+
+            ctx.fillStyle = "#202020";
+            ctx.strokeStyle = active ? "#00ff88" : "#555555";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(item.x, item.y, 125, 60, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 17px Arial";
+            ctx.textAlign = "left";
+            ctx.fillText("Switch " + item.id, item.x + 12, item.y + 23);
+
+            ctx.fillStyle = active ? "#00ff88" : "#888888";
+            ctx.font = "13px Arial";
+            ctx.fillText(active ? "ON" : "OFF", item.x + 12, item.y + 44);
+
+            const output = getOutputPin(item);
+            ctx.beginPath();
+            ctx.arc(output.x, output.y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = active ? "#00ff88" : "#238bb5";
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        function drawGate(gate) {
+            const value = getComponentValue(gate.id);
+
+            ctx.fillStyle = "#202020";
+            ctx.strokeStyle = value === true ? "#00ff88" : "#555555";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(gate.x, gate.y, 190, 110, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 19px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(gate.type + " GATE", gate.x + 95, gate.y + 27);
+
+            ctx.font = "12px Arial";
+            ctx.fillStyle = "#999999";
+            ctx.fillText(gate.type === "NOT" ? "1 INPUT" : "2 INPUTS", gate.x + 95, gate.y + 88);
+
+            gate.inputs.forEach((source, index) => {
+                const pin = getInputPin(gate, index);
+                ctx.beginPath();
+                ctx.arc(pin.x, pin.y, 7, 0, Math.PI * 2);
+                ctx.fillStyle = source !== null ? "#00ff88" : "#888888";
+                ctx.fill();
+                ctx.strokeStyle = "#ffffff";
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = "#aaaaaa";
+                ctx.font = "11px Arial";
+                ctx.textAlign = "left";
+                ctx.fillText("IN " + (index + 1), gate.x + 14, pin.y - 11);
+            });
+
+            const output = getOutputPin(gate);
+            ctx.beginPath();
+            ctx.arc(output.x, output.y, 8, 0, Math.PI * 2);
+            ctx.fillStyle = value === true ? "#00ff88" : value === false ? "#238bb5" : "#777777";
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+
+            ctx.fillStyle = "#aaaaaa";
+            ctx.font = "11px Arial";
+            ctx.textAlign = "right";
+            ctx.fillText("OUT", output.x - 14, output.y - 13);
+        }
+
+        function drawBulb(bulb) {
+            const active = getBulbValue(bulb) === true;
+
+            ctx.fillStyle = "#202020";
+            ctx.strokeStyle = active ? "#00ff88" : "#555555";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(bulb.x, bulb.y, 110, 100, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(bulb.x + 55, bulb.y + 38, 20, 0, Math.PI * 2);
+            ctx.fillStyle = active ? "#ffe66d" : "#444444";
+            ctx.shadowColor = active ? "#ffe66d" : "transparent";
+            ctx.shadowBlur = active ? 22 : 0;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = active ? "#ffffff" : "#777777";
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(bulb.x + 45, bulb.y + 58);
+            ctx.lineTo(bulb.x + 65, bulb.y + 58);
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 13px Arial";
+            ctx.textAlign = "center";
+            ctx.fillText(bulb.id, bulb.x + 55, bulb.y + 83);
+
+            const input = getInputPin(bulb, 0);
+            ctx.beginPath();
+            ctx.arc(input.x, input.y, 7, 0, Math.PI * 2);
+            ctx.fillStyle = bulb.source !== null ? "#00ff88" : "#888888";
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+        }
+
+        function drawConnections() {
+            connections.forEach(connection => {
+                const source = getComponent(connection.source);
+
+                if (!source) return;
+
+                const start = getOutputPin(source);
+                const target = connection.targetType === "GATE"
+                    ? gates.find(item => item.id === connection.target)
+                    : bulbs.find(item => item.id === connection.target);
+
+                if (!target) return;
+
+                const end = getInputPin(target, connection.inputIndex);
+                const value = getComponentValue(connection.source);
+                const middleX = (start.x + end.x) / 2;
+
+                ctx.beginPath();
+                ctx.moveTo(start.x, start.y);
+                ctx.bezierCurveTo(middleX, start.y, middleX, end.y, end.x, end.y);
+                ctx.strokeStyle = value === true ? "#00ff88" : value === false ? "#238bb5" : "#777777";
+                ctx.lineWidth = 3;
+                ctx.setLineDash(value === null ? [6, 5] : []);
+                ctx.shadowColor = value === true ? "#00ff88" : "transparent";
+                ctx.shadowBlur = value === true ? 7 : 0;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.shadowBlur = 0;
+            });
+        }
+
+        function drawSelection() {
+            if (selectedOutput === null) return;
+
+            const source = getComponent(selectedOutput);
+            if (!source) return;
+
+            const pin = getOutputPin(source);
+            ctx.beginPath();
+            ctx.arc(pin.x, pin.y, 15, 0, Math.PI * 2);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawHover() {
+            if (!hoveredPin) return;
+
+            ctx.beginPath();
+            ctx.arc(hoveredPin.x, hoveredPin.y, 13, 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(0, 217, 255, 0.75)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function formatValue(value) {
+            return value === null ? "—" : Number(value);
+        }
+
+        function updateStatus() {
+            const sum = getBulbValue(bulbs[0]);
+            const carry = getBulbValue(bulbs[1]);
+
+            statusValuesElement.innerHTML =
+                "<span>SUM:</span> " + formatValue(sum) +
+                " &nbsp; | &nbsp; <span>CARRY:</span> " + formatValue(carry) +
+                " &nbsp; | &nbsp; <span>Connections:</span> " + connections.length;
+
+            statusDetailsElement.textContent = statusMessage;
+        }
+
+        function drawCircuit() {
+            drawBackground();
+            drawConnections();
+            switches.forEach(drawSwitch);
+            gates.forEach(drawGate);
+            bulbs.forEach(drawBulb);
+            drawSelection();
+            drawHover();
+            updateStatus();
+        }
+
+        function clearConnections() {
+            connections = [];
+            gates.forEach(gate => gate.inputs.fill(null));
+            bulbs.forEach(bulb => bulb.source = null);
+            selectedOutput = null;
+            hoveredPin = null;
+        }
+
+        function hasPath(startId, goalId, ignoredTargetType, ignoredTargetId, ignoredInputIndex) {
+            const pending = [startId];
+            const visited = new Set();
+
+            while (pending.length > 0) {
+                const current = pending.pop();
+
+                if (current === goalId) return true;
+                if (visited.has(current)) continue;
+                visited.add(current);
+
+                connections.forEach(connection => {
+                    const isReplacedInput = connection.targetType === ignoredTargetType &&
+                        connection.target === ignoredTargetId &&
+                        connection.inputIndex === ignoredInputIndex;
+
+                    if (!isReplacedInput && connection.source === current && connection.targetType === "GATE") {
+                        pending.push(connection.target);
+                    }
+                });
+            }
+
+            return false;
+        }
+
+        function connect(sourceId, targetType, targetId, inputIndex) {
+            const source = getComponent(sourceId);
+            const target = targetType === "GATE"
+                ? gates.find(item => item.id === targetId)
+                : bulbs.find(item => item.id === targetId);
+
+            if (!source || !target) {
+                statusMessage = "Connection could not be made: component not found.";
+                return false;
+            }
+
+            if (targetType === "GATE") {
+                if (!Number.isInteger(inputIndex) || inputIndex < 0 || inputIndex >= target.inputs.length) {
+                    statusMessage = "That input pin is not available.";
+                    return false;
+                }
+
+                if (hasPath(targetId, sourceId, "GATE", targetId, inputIndex) || sourceId === targetId) {
+                    statusMessage = "Connection rejected: circular circuits are not supported.";
+                    return false;
+                }
+            }
+
+            connections = connections.filter(connection => !(
+                connection.targetType === targetType &&
+                connection.target === targetId &&
+                connection.inputIndex === inputIndex
+            ));
+
+            connections.push({
+                source: sourceId,
+                targetType: targetType,
+                target: targetId,
+                inputIndex: inputIndex
+            });
+
+            if (targetType === "GATE") {
+                target.inputs[inputIndex] = sourceId;
+            } else {
+                target.source = sourceId;
+            }
+
+            statusMessage = "Connected " + sourceId + " to " + targetId + (targetType === "GATE" ? " input " + (inputIndex + 1) + "." : ".");
+            return true;
+        }
+
+        function getPointerPosition(event) {
+            const rect = canvas.getBoundingClientRect();
+
+            return {
+                x: (event.clientX - rect.left) * (canvas.width / rect.width),
+                y: (event.clientY - rect.top) * (canvas.height / rect.height)
+            };
+        }
+
+        function isNear(point, x, y, radius = 18) {
+            return Math.hypot(point.x - x, point.y - y) <= radius;
+        }
+
+        function findOutputAt(point) {
+            for (const item of switches.concat(gates)) {
+                const pin = getOutputPin(item);
+                if (isNear(point, pin.x, pin.y)) return item;
+            }
+
+            return null;
+        }
+
+        function findInputAt(point) {
+            for (const gate of gates) {
+                for (let index = 0; index < gate.inputs.length; index++) {
+                    const pin = getInputPin(gate, index);
+                    if (isNear(point, pin.x, pin.y)) {
+                        return { type: "GATE", target: gate, index: index };
+                    }
+                }
+            }
+
+            for (const bulb of bulbs) {
+                const pin = getInputPin(bulb, 0);
+                if (isNear(point, pin.x, pin.y)) {
+                    return { type: "BULB", target: bulb, index: 0 };
+                }
+            }
+
+            return null;
+        }
+
+        function handleCanvasClick(event) {
+            const point = getPointerPosition(event);
+            const output = findOutputAt(point);
+
+            if (output) {
+                selectedOutput = output.id;
+                statusMessage = "Output " + output.id + " selected. Choose an input pin.";
+                drawCircuit();
+                return;
+            }
+
+            const input = findInputAt(point);
+
+            if (input) {
+                if (selectedOutput !== null) {
+                    const success = connect(selectedOutput, input.type, input.target.id, input.index);
+                    if (success) selectedOutput = null;
+                } else {
+                    statusMessage = "Select an output pin before choosing an input pin.";
+                }
+
+                drawCircuit();
+                return;
+            }
+
+            for (const item of switches) {
+                const insideBody = point.x >= item.x && point.x < item.x + 125 &&
+                    point.y >= item.y && point.y <= item.y + 60;
+
+                if (insideBody) {
+                    item.value = !item.value;
+                    selectedOutput = null;
+                    statusMessage = "Switch " + item.id + " is " + (item.value ? "ON" : "OFF") + ".";
+                    drawCircuit();
+                    return;
+                }
+            }
+
+            selectedOutput = null;
+            statusMessage = "Select an output pin, then an input pin to connect components.";
+            drawCircuit();
+        }
+
+        function handleCanvasMove(event) {
+            const point = getPointerPosition(event);
+            const output = findOutputAt(point);
+            const input = findInputAt(point);
+            const pin = output ? getOutputPin(output) : input ? getInputPin(input.target, input.index) : null;
+            const nextHover = pin ? { x: pin.x, y: pin.y } : null;
+
+            if ((!nextHover && !hoveredPin) || (nextHover && hoveredPin && nextHover.x === hoveredPin.x && nextHover.y === hoveredPin.y)) {
+                return;
+            }
+
+            hoveredPin = nextHover;
+            canvas.style.cursor = hoveredPin ? "pointer" : "crosshair";
+            drawCircuit();
+        }
+
+        function buildHalfAdder() {
+            clearConnections();
+            switches.forEach(item => item.value = false);
+
+            connect("A", "GATE", "XOR", 0);
+            connect("B", "GATE", "XOR", 1);
+            connect("A", "GATE", "AND", 0);
+            connect("B", "GATE", "AND", 1);
+            connect("XOR", "BULB", "SUM", 0);
+            connect("AND", "BULB", "CARRY", 0);
+
+            selectedOutput = null;
+            statusMessage = "Half adder built. Toggle switches A and B to test the outputs.";
+            drawCircuit();
+        }
+
+        function clearWires() {
+            clearConnections();
+            statusMessage = "All wires cleared. Switch states have been preserved.";
+            drawCircuit();
+        }
+
+        function resetCircuit() {
+            clearConnections();
+            switches.forEach(item => item.value = false);
+            statusMessage = "Circuit reset. All switches are OFF and all wires are cleared.";
+            drawCircuit();
+        }
+
+        canvas.addEventListener("click", handleCanvasClick);
+        canvas.addEventListener("pointermove", handleCanvasMove);
+        canvas.addEventListener("pointerleave", function () {
+            hoveredPin = null;
+            canvas.style.cursor = "crosshair";
+            drawCircuit();
+        });
+
+        document.getElementById("halfAdderButton").addEventListener("click", buildHalfAdder);
+        document.getElementById("clearButton").addEventListener("click", clearWires);
+        document.getElementById("resetButton").addEventListener("click", resetCircuit);
+
+        drawCircuit();
+    </script>
+</body>
+</html>
